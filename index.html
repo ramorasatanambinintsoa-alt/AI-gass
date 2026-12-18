@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="mg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d1b">
+<title>RANTO AI ULTRA</title>
+<style>
+:root{color-scheme:dark;--bg:#080d1b;--panel:#111a2d;--line:#263650;--blue:#35c9ff;--gold:#f5c45b;--muted:#a9b7cc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#152b50 0,#080d1b 55%);color:#f5f7fb;font:15px system-ui,Arial,sans-serif;min-height:100vh}
+.app{max-width:900px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:14px}
+header{display:flex;align-items:center;gap:12px;padding:10px 2px 16px;border-bottom:1px solid var(--line)}
+.logo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f8d77b,#a96b16 45%,#132e60 46%,#071326);border:2px solid #f7d77f;font-weight:900;font-size:22px;color:white;box-shadow:0 0 22px #1a8cff66}
+h1{font-size:19px;letter-spacing:.7px;margin:0}header small{color:var(--muted)}
+.settings{margin:14px 0;background:#101a2cdd;border:1px solid var(--line);border-radius:16px;padding:13px}
+.settings summary{cursor:pointer;font-weight:700;color:#d9eaff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select,textarea,button{font:inherit}
+input,select{width:100%;background:#080f1d;border:1px solid #344762;color:white;border-radius:10px;padding:11px}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+.note a{color:var(--blue)}
+.chat{flex:1;min-height:250px;display:flex;flex-direction:column;gap:12px;padding:14px 0}
+.msg{max-width:92%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:#14233a;border:1px solid #2a4261}
+.user{align-self:flex-end;background:linear-gradient(120deg,#075985,#164e80);border:1px solid #168bc4}
+.who{font-size:11px;color:#9bdcff;margin-bottom:5px;font-weight:700}
+.composer{position:sticky;bottom:0;background:#080d1bf2;padding:10px 0 5px}
+textarea{width:100%;resize:vertical;min-height:58px;max-height:180px;background:#101a2c;border:1px solid #344762;border-radius:14px;color:white;padding:13px;outline:none}
+.actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer}
+.primary{background:linear-gradient(100deg,#19b9f2,#2368dc);color:white;flex:1}
+.secondary{background:#1c2940;color:#dbeafe;border:1px solid #344762}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:12px;color:var(--muted);padding:7px 2px}
+@media(max-width:560px){.app{padding:10px}.grid{grid-template-columns:1fr}.msg{max-width:96%}h1{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">R</div><div><h1>RANTO AI ULTRA</h1><small>Your intelligent assistant · Gemini</small></div></header>
+<details class="settings" open>
+<summary>⚙️ Configuration IA</summary>
+<div class="grid">
+<div><label for="key">Google Gemini API key</label><input id="key" type="password" placeholder="Ampidiro eto ny API key"></div>
+<div><label for="model">Modèle IA</label><select id="model"><option value="gemini-2.5-flash">Gemini 2.5 Flash · rapide</option><option value="gemini-2.5-pro">Gemini 2.5 Pro · raisonnement</option><option value="gemini-2.0-flash">Gemini 2.0 Flash · alternatif</option></select></div>
+</div>
+<p class="note">Makà API key ao amin'ny <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Ampidiro eto rehefa mampiasa. Tsy tehirizina ao amin'ity pejy ity izy. Aza mizara ny fichier misy clé na mampiasa clé manokana amin'ny site public.</p>
+</details>
+<main id="chat" class="chat"><div class="msg bot"><div class="who">RANTO AI ULTRA</div>Salama! Vonona hanampy anao aho. Ampidiro ny Gemini API key ao amin'ny Configuration, fidio ny modèle, dia soraty eto ambany ny fanontanianao. 😊</div></main>
+<div class="status" id="status">Tsy mbola mifandray amin'ny Gemini.</div>
+<div class="composer">
+<textarea id="prompt" placeholder="Soraty eto ny fanontanianao..." rows="2"></textarea>
+<div class="actions"><button class="secondary" id="clear">Effacer</button><button class="primary" id="send">Alefa ➤</button></div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const chat=$('chat'), statusEl=$('status'), sendBtn=$('send');
+let history=[];
+function addMessage(role,text){const el=document.createElement('div');el.className='msg '+(role==='user'?'user':'bot');const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'IANAO':'RANTO AI ULTRA';const body=document.createElement('div');body.textContent=text;el.append(who,body);chat.append(el);chat.scrollTop=chat.scrollHeight;return body}
+function setStatus(t){statusEl.textContent=t}
+async function send(){
+ const prompt=$('prompt').value.trim(), key=$('key').value.trim(), model=$('model').value;
+ if(!prompt)return;
+ if(!key){setStatus('Ampidiro aloha ny Gemini API key.');$('key').focus();return}
+ $('prompt').value='';addMessage('user',prompt);sendBtn.disabled=true;setStatus('Gemini mamaly…');
+ const answer=addMessage('assistant','');
+ const contents=[...history,{role:'user',parts:[{text:prompt}]}];
+ try{
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents,generationConfig:{temperature:0.7}})});
+  if(!response.ok){let detail='';try{const j=await response.json();detail=j.error?.message||JSON.stringify(j)}catch{}throw new Error(`HTTP ${response.status}${detail?': '+detail:''}`)}
+  if(!response.body)throw new Error('Tsy manohana streaming ny navigateur. Andramo navigateur vaovao.');
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',full='';
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   const chunks=buffer.split('\n');buffer=chunks.pop()||'';
+   for(const line of chunks){
+    if(!line.startsWith('data:'))continue;
+    const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')continue;
+    try{const obj=JSON.parse(raw);const parts=obj.candidates?.[0]?.content?.parts||[];for(const p of parts){if(p.text){full+=p.text;answer.textContent=full;chat.scrollTop=chat.scrollHeight}}}
+    catch(e){}
+   }
+  }
+  if(!full)throw new Error('Tsy nahazo valiny. Jereo ny modely sy ny API key.');
+  history.push({role:'user',parts:[{text:prompt}]},{role:'model',parts:[{text:full}]});
+  setStatus('Voaray ny valiny · '+model);
+ }catch(err){answer.textContent='Tsy afaka mifandray amin’i Gemini: '+err.message;setStatus('Jereo ny API key, modèle, connexion Internet na quota.')}
+ finally{sendBtn.disabled=false;$('prompt').focus()}
+}
+sendBtn.addEventListener('click',send);
+$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+$('clear').addEventListener('click',()=>{history=[];chat.innerHTML='';addMessage('assistant','Resaka vaovao. Inona no azoko anampiana anao?');setStatus('Historique voafafa amin’ity session ity.')});
+</script>
+</body>
+</html>
